@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import InputField from "../components/InputField";
@@ -19,7 +19,7 @@ export default function Home() {
     }
   });
 
-  const fetchNote = () => {
+  const fetchNote = useCallback(() => {
     fetch("http://localhost:4000/api/note/mes-notes", {
       method: "GET",
       headers: {
@@ -36,12 +36,11 @@ export default function Home() {
         toast.error("Une erreur est survenue");
         console.error(err);
       });
-  };
+  }, [token]);
 
   useEffect(() => {
     fetchNote();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchNote]);
 
   const creationNote = async (e) => {
     e.preventDefault();
