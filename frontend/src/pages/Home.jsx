@@ -4,6 +4,7 @@ import Navbar from "../components/Navbar";
 import InputField from "../components/InputField";
 import CardNote from "../components/CardNote";
 import toast from "react-hot-toast";
+import api from "../api";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -19,23 +20,24 @@ export default function Home() {
     }
   });
 
-  const fetchNote = useCallback(() => {
-    fetch("http://localhost:4000/api/note/mes-notes", {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setNotes(data.notes);
-        console.log("notes: ", data.notes);
-      })
-      .catch((err) => {
-        toast.error("Une erreur est survenue");
-        console.error(err);
+  const fetchNote = useCallback(async () => {
+    try {
+      const res = await api.get("note/mes-notes", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
+
+      setNotes(res.data.notes);
+      // console.log("notes: ", res.data.notes);
+    } catch (error) {
+      if (error.response?.status === 409) {
+        toast(error.response.data.message);
+      } else {
+        toast.error("Une erreur est survenue");
+        console.error(error);
+      }
+    }
   }, [token]);
 
   useEffect(() => {
@@ -50,49 +52,48 @@ export default function Home() {
     }
 
     try {
-      const res = await fetch("http://localhost:4000/api/note/creation", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const res = await api.post(
+        "note/creation",
+        {
+          titre,
+          contenu,
         },
-        body: JSON.stringify({ titre, contenu }),
-      });
-
-      const data = await res.json();
-
-      if (res.status === 409) {
-        return toast(data.message);
-      }
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       setTitre("");
       setContenu("");
-      toast.success(data.message);
+      toast.success(res.data.message);
+      fetchNote();
+    } catch (error) {
+      if (error.response?.status === 409) {
+        toast(error.response.data.message);
+      } else {
+        toast.error("Une erreur est survenue");
+        console.error(error);
+      }
+    }
+  };
+
+  const onDelete = async (id) => {
+    try {
+      if (!confirm("Voulez-vous supprime cette note")) return;
+      const res = await api.delete(`note/suppression/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      toast.success(res.data.message);
       fetchNote();
     } catch (error) {
       toast.error("Une erreur est survenue");
       console.error(error);
     }
-  };
-
-  const onDelete = (id) => {
-    if (!confirm("Voulez-vous supprime cette note")) return;
-    fetch(`http://localhost:4000/api/note/suppression/${id}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        toast.success(data.message);
-        fetchNote();
-      })
-      .catch((err) => {
-        toast.error("Une erreur est survenue");
-        console.error(err);
-      });
   };
 
   const onEdit = async (e, id) => {
@@ -103,30 +104,31 @@ export default function Home() {
     }
 
     try {
-      const res = await fetch(`http://localhost:4000/api/note/modifier/${id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const res = await api.patch(
+        `note/modifier/${id}`,
+        {
+          titre,
+          contenu,
         },
-        body: JSON.stringify({ titre, contenu }),
-      });
-
-      const data = await res.json();
-
-      if (res.status === 409) {
-        return toast(data.message);
-      }
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       setNoteEdit(null);
       setTitre("");
       setContenu("");
-      toast.success(data.message);
+      toast.success(res.data.message);
       fetchNote();
-      // console.log(data)
     } catch (error) {
-      toast.error("Une erreur est survenue");
-      console.error(error);
+      if (error.response?.status === 409) {
+        toast(error.response.data.message);
+      } else {
+        toast.error("Une erreur est survenue");
+        console.error(error);
+      }
     }
   };
 

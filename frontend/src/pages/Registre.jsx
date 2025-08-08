@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import InputField from "../components/InputField";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import api from "../api";
 
 export default function Registre() {
   const navigate = useNavigate();
@@ -10,38 +11,31 @@ export default function Registre() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!nom.trim() || !email.trim() || !password.trim()) {
       return toast("Veuillez remplir les champs");
     }
 
-    fetch("http://localhost:4000/api/auth/inscription", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ nom, email, password }),
-    })
-      .then(async (res) => {
-        const data = await res.json();
-
-        if (res.status === 409) {
-          toast(data.message);
-        } else if (res.status === 201) {
-          localStorage.setItem("token", data.token);
-          localStorage.setItem("username", data.user.nom);
-          toast.success(data.message);
-          navigate("/");
-        } else {
-          toast.error(data.message || "Erreur inconnue");
-        }
-      })
-      .catch((err) => {
-        toast.error("Une erreur est survenue");
-        console.error(err);
+    try {
+      const res = await api.post(`auth/inscription`, {
+        nom,
+        email,
+        password,
       });
+      toast.success(res.data.message);
+      localStorage.setItem("token", res.data.token);
+      localStorage.setItem("username", res.data.user.nom);
+      navigate("/");
+    } catch (error) {
+      if (error.response?.status === 409) {
+        toast(error.response.data.message);
+      } else {
+        toast.error("Une erreur est survenue");
+        console.error(error);
+      }
+    }
   };
 
   return (
